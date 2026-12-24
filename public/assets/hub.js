@@ -47,6 +47,49 @@
     if (e.matches && isOpen()) setMenu(false);
   });
 
+  // Cards and category names that are still below the screen wait (dimmed and a little
+  // low; see hub.css) and settle into place as they come into view. What the visitor
+  // can already see is never touched. Same behaviour as the main site's.
+  (function reveal() {
+    if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var fold = window.innerHeight * 0.94;
+    var waiting = Array.prototype.filter.call(document.querySelectorAll(".row, .group-head"), function (el) {
+      return el.getBoundingClientRect().top > fold;
+    });
+    var observer = new IntersectionObserver(
+      function (entries) {
+        var place = 0;
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          var el = entry.target;
+          observer.unobserve(el);
+          el.style.transitionDelay = place++ * 70 + "ms";
+          el.setAttribute("data-reveal", "in");
+          // Hand the element back to its own transitions once it has arrived.
+          setTimeout(function () {
+            el.style.transitionDelay = "";
+            el.removeAttribute("data-reveal");
+          }, 1100 + place * 70);
+        });
+      },
+      { rootMargin: "0px 0px -6% 0px", threshold: 0.04 }
+    );
+    waiting.forEach(function (el) {
+      el.setAttribute("data-reveal", "wait");
+      observer.observe(el);
+    });
+  })();
+
+  // The copyright line follows the calendar, in both languages, so nobody has to
+  // remember to edit it each January.
+  var year = String(new Date().getFullYear());
+  document.querySelectorAll(".footer .who").forEach(function (n) {
+    ["data-en", "data-ko"].forEach(function (a) {
+      n.setAttribute(a, n.getAttribute(a).replace(/\d{4}/, year));
+    });
+    n.textContent = n.textContent.replace(/\d{4}/, year);
+  });
+
   // Like the main site: one button that names the other language.
   var nodes = document.querySelectorAll("[data-en]");
   var labelled = document.querySelectorAll("[data-en-label]");
