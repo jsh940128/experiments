@@ -1,7 +1,8 @@
 /* Shared chrome for the hub pages (/ and /hackathon/). Kept in one file so the two
    indexes can't drift apart visually; project pages under them stay self-contained.
    Same paper, ink and type as seunghwanlabs.com, so moving between them feels like
-   one site: each entry is a card on the page, one line each, no ornament. */
+   one site: a bar that stays at the top, full-width bands that alternate in tint so
+   one part visibly ends where the next begins, and each entry a card, one line each. */
 :root {
   --paper: hsl(40 33% 96%);
   --surface: hsl(40 60% 99.2%);
@@ -10,6 +11,7 @@
   --ink-soft: hsl(30 10% 30%);
   --faint: hsl(32 8% 40%);
   --rule: hsl(36 18% 85%);
+  --band: hsl(38 30% 92.5%);
   --seal: hsl(8 66% 45%);
   --seal-wash: hsl(8 66% 45% / 0.18);
   --serif: "Noto Serif KR", "Nanum Myeongjo", Georgia, serif;
@@ -25,13 +27,14 @@
   --ink-soft: hsl(36 12% 72%);
   --faint: hsl(34 9% 58%);
   --rule: hsl(32 10% 19%);
+  --band: hsl(30 18% 4.5%);
   --seal: hsl(9 74% 58%);
   --seal-wash: hsl(9 74% 58% / 0.18);
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body {
   background: var(--paper);
   color: var(--ink);
@@ -53,25 +56,87 @@ button { font: inherit; background: none; border: 0; cursor: pointer; }
 .wrap { max-width: 52rem; margin: 0 auto; padding: 0 1.25rem; }
 @media (min-width: 640px) { .wrap { padding: 0 2rem; } }
 
-/* Header: wordmark on the left, language and theme on the right */
-.topbar { display: flex; align-items: center; justify-content: space-between; padding-top: 1.75rem; }
-@media (min-width: 640px) { .topbar { padding-top: 2.25rem; } }
-.wordmark { font-family: var(--serif); font-weight: 700; font-size: 20px; letter-spacing: -0.01em; text-decoration: none; }
+/* Header: stays at the top. Wordmark on the left; the two pages, language and theme
+   on the right. On a phone the page links fold into the menu button's list. */
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  background: color-mix(in srgb, var(--paper) 85%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.menu-open .topbar { background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.bar { display: flex; align-items: center; justify-content: space-between; height: 4rem; }
+.wordmark { font-family: var(--serif); font-weight: 700; font-size: 19px; letter-spacing: -0.01em; text-decoration: none; }
 .wordmark .name { transition: color 0.2s; }
 .wordmark:hover .name { color: var(--seal); }
 .wordmark .labs { color: var(--faint); }
-.wordmark .where { margin-left: 0.5rem; font-family: var(--sans); font-weight: 400; font-size: 15px; color: var(--faint); }
-.controls { display: flex; align-items: center; gap: 1rem; }
-.controls button { color: var(--faint); font-size: 14px; display: inline-flex; transition: color 0.2s; }
+.controls { display: flex; align-items: center; margin-right: -0.75rem; }
+.controls button {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 2.75rem; min-width: 2.75rem; padding: 0 0.5rem;
+  color: var(--faint); font-size: 14px; transition: color 0.2s;
+}
 .controls button:hover { color: var(--ink); }
 .controls svg { width: 16px; height: 16px; }
 .i-sun { display: none; }
 :root[data-theme="dark"] .i-sun { display: block; }
 :root[data-theme="dark"] .i-moon { display: none; }
 
+/* The two pages as links in the bar, from tablet up; the one you are on is underlined */
+.links { display: none; align-items: center; margin-right: 0.5rem; }
+.links a {
+  position: relative; display: inline-flex; align-items: center; height: 2.75rem; padding: 0 0.75rem;
+  font-size: 14.5px; color: var(--ink-soft); text-decoration: none; transition: color 0.2s;
+}
+.links a:hover, .links a[aria-current] { color: var(--ink); }
+.links a[aria-current]::after {
+  content: ""; position: absolute; left: 0.75rem; right: 0.75rem; bottom: 0.5rem; height: 1px; background: var(--ink);
+}
+.links .sep { margin-left: 0.5rem; width: 1px; height: 1rem; background: var(--rule); }
+
+/* The menu button needs the script, so it only shows once the script is known to run */
+.controls .menu-btn { display: none; color: var(--ink); }
+.js .controls .menu-btn { display: inline-flex; }
+.menu-btn svg { width: 21px; height: 21px; }
+.i-close { display: none; }
+.menu-open .i-close { display: block; }
+.menu-open .i-menu { display: none; }
+
+/* The phone menu: each page beside its categories, dropping in under the bar */
+.shade { position: fixed; inset: 4rem 0 0 0; z-index: 38; background: color-mix(in srgb, var(--ink) 25%, transparent); }
+.menu {
+  position: fixed; top: calc(4rem + 1px); left: 0; right: 0; z-index: 39;
+  max-height: calc(100dvh - 4rem); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--paper); border-bottom: 1px solid var(--rule);
+  box-shadow: 0 24px 40px -24px rgb(40 25 10 / 0.35);
+  animation: menu-in 0.18s ease-out;
+}
+@keyframes menu-in { from { opacity: 0; transform: translateY(-6px); } }
+.menu[hidden], .shade[hidden] { display: none; }
+.menu ul { list-style: none; }
+.menu > ul { padding-bottom: 0.75rem; }
+.menu > ul > li {
+  display: grid; grid-template-columns: 7.25rem 1fr; column-gap: 0.75rem; align-items: start;
+  padding: 0.5rem 0; border-top: 1px solid var(--rule);
+}
+.menu > ul > li:first-child { border-top: 0; }
+.menu a {
+  display: flex; align-items: center; gap: 0.35rem; min-height: 2.75rem;
+  font-size: 15.5px; line-height: 1.375; color: var(--ink-soft); text-decoration: none;
+}
+.menu .menu-page { font-family: var(--serif); font-weight: 700; font-size: 1.2rem; line-height: 1.25; color: var(--ink); }
+.menu .menu-page[aria-current] { color: var(--seal); }
+.menu > ul > .menu-out { display: block; }
+.menu-out svg { width: 14px; height: 14px; }
+
+@media (min-width: 768px) {
+  .links { display: flex; }
+  .js .controls .menu-btn, .menu, .shade { display: none; }
+}
+
 /* Intro */
-.intro { padding-top: 2.5rem; }
-@media (min-width: 640px) { .intro { padding-top: 4rem; } }
+.intro { padding-top: 3rem; padding-bottom: 3.5rem; }
+@media (min-width: 640px) { .intro { padding-top: 4.5rem; padding-bottom: 5rem; } }
 .hello { font-size: 15.5px; color: var(--faint); }
 .headline {
   margin-top: 0.9rem; font-family: var(--serif); font-weight: 900;
@@ -80,10 +145,23 @@ button { font: inherit; background: none; border: 0; cursor: pointer; }
 @media (min-width: 640px) { .headline { font-size: 2.9rem; line-height: 1.22; } }
 .lede { margin-top: 1.5rem; font-size: 17px; color: var(--ink-soft); }
 
-main { display: grid; gap: 3.5rem; }
+/* A band is a full-width part of the page with its own room above and below. Tinted
+   and plain bands alternate, with a rule where one meets the next. */
+.band { padding: 3rem 0; }
+@media (min-width: 640px) { .band { padding: 4.5rem 0; } }
+.band.tint { background: var(--band); border-top: 1px solid var(--rule); }
+.band.tint + .band { border-top: 1px solid var(--rule); }
+.band > .wrap { display: grid; gap: 2.75rem; }
+@media (min-width: 640px) { .band > .wrap { gap: 3.5rem; } }
 
-/* Small label over each group of cards: what the group is, not a headline */
-.section-label { margin-bottom: 0.75rem; font-size: 14px; font-weight: 500; color: var(--faint); }
+/* A category: its name, then a rule out to the edge, so each group of cards has a
+   visible start. Jumps from the menu land with the name clear of the bar. */
+.group-head {
+  display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;
+  font-size: 15.5px; font-weight: 600; color: var(--ink); scroll-margin-top: 6rem;
+}
+.group-head::after { content: ""; flex: 1; min-width: 1.5rem; height: 1px; background: var(--rule); }
+@media (min-width: 640px) { .group-head { margin-bottom: 1.25rem; font-size: 16.5px; } }
 .list { display: grid; gap: 0.75rem; }
 
 /* One card per entry: name and one-liner, a meta line under it, status at the right */
@@ -115,10 +193,10 @@ main { display: grid; gap: 3.5rem; }
 }
 
 /* Footer */
-.footer {
-  margin-top: 5rem; padding: 1.5rem 0 3rem; border-top: 1px solid var(--rule);
+.footer { border-top: 1px solid var(--rule); font-size: 14px; color: var(--faint); }
+.footer .wrap {
   display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1.5rem;
-  font-size: 14px; color: var(--faint);
+  padding-top: 1.5rem; padding-bottom: 3rem;
 }
 .footer .who { color: var(--ink-soft); }
 .footer nav { display: flex; gap: 1rem; }
@@ -130,5 +208,7 @@ main { display: grid; gap: 3.5rem; }
 .footer a:hover { color: var(--seal); text-decoration-color: var(--seal); }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
+  .menu { animation: none; }
 }
