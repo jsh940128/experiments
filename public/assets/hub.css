@@ -70,6 +70,10 @@ button { font: inherit; background: none; border: 0; cursor: pointer; }
 .wordmark .name { transition: color 0.2s; }
 .wordmark:hover .name { color: var(--seal); }
 .wordmark .labs { color: var(--faint); }
+/* Which page of the hub this is, beside the wordmark. A phone has no room for it
+   next to the menu button, so it waits for a wider screen. */
+.wordmark .where { display: none; margin-left: 0.5rem; font-family: var(--sans); font-weight: 400; font-size: 15px; color: var(--faint); }
+@media (min-width: 640px) { .wordmark .where { display: inline; } }
 .controls { display: flex; align-items: center; margin-right: -0.75rem; }
 .controls button {
   display: inline-flex; align-items: center; justify-content: center;
